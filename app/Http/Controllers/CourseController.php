@@ -5,29 +5,41 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreCourseRequest;
 use App\Http\Requests\UpdateCourseRequest;
 use App\Models\Course;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\View\View;
 
 class CourseController extends Controller
 {
-    public function index()
+    public function index(Request $request): View
     {
-        return view('course.list', ['courses' => Course::all()]);
+        Gate::authorize('viewAnyCourse');
+        $user = $request->user();
+        $courses = $user->is_admin
+            ? Course::all()
+            : Course::where('user_id', $user->id)->get();
+
+        return view('course.list', ['courses' => $courses]);
     }
 
     /**
      * Show the form for creating a new resource.
      */
-    public function create()
+    public function create(): View
     {
+        Gate::authorize('createCourse');
+
         return view('course.create');
     }
 
     /**
      * Store a newly created resource in storage.
      */
-    public function store(StoreCourseRequest $request)
+    public function store(StoreCourseRequest $request): RedirectResponse
     {
-        $course = Course::create($request->validated());
+        $course = $request->user()->courses()->create($request->validated());
+
         return redirect()->route('courses.index')
             ->with('success', "Course {$course->name} created successfully!");
     }
@@ -35,25 +47,31 @@ class CourseController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(Course $course)
+    public function show(Course $course): View
     {
+        Gate::authorize('viewCourse', $course);
+
         return view('course.detail', ['course' => $course]);
     }
 
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(Course $course)
+    public function edit(Course $course): View
     {
+        Gate::authorize('updateCourse', $course);
+
         return view('course.edit', ['course' => $course]);
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(UpdateCourseRequest $request, Course $course)
+    public function update(UpdateCourseRequest $request, Course $course): RedirectResponse
     {
+        Gate::authorize('updateCourse', $course);
         $course->update($request->validated());
+
         return redirect()->route('courses.show', $course)
             ->with('success', 'Course updated successfully!');
     }
@@ -61,9 +79,11 @@ class CourseController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Course $course)
+    public function destroy(Course $course): RedirectResponse
     {
+        Gate::authorize('deleteCourse', $course);
         $course->delete();
+
         return redirect()->route('courses.index')
             ->with('success', 'Course deleted successfully!');
     }

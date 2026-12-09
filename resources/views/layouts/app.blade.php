@@ -11,8 +11,18 @@
     <div class="nav-inner">
         <a class="brand" href="{{ route('students.index') }}">Workshop</a>
         <div class="nav-links">
-            <a href="{{ route('students.index') }}">Students</a>
-            <a href="{{ route('courses.index') }}">Courses</a>
+            @auth
+                <a href="{{ route('students.index') }}">Students</a>
+                <a href="{{ route('courses.index') }}">Courses</a>
+                <span>{{ auth()->user()->name }}@if(auth()->user()->is_admin) (Admin)@endif</span>
+                <form action="{{ route('logout') }}" method="POST" style="display:inline">
+                    @csrf
+                    <button type="submit">Log Out</button>
+                </form>
+            @else
+                <a href="{{ route('login') }}">Log In</a>
+                <a href="{{ route('register') }}">Register</a>
+            @endauth
         </div>
     </div>
 </nav>
